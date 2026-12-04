@@ -76,17 +76,20 @@ class SyncManager(private val context: Context) {
                     val itensBibliotecaApi = response.body()!!.biblioteca
 
                     Thread {
+                        val dao = db.jogoDao()
+
+                        // Reaproveita o que ja esta no banco local: a ultima sessao de cada item
+                        // e as capas ja conhecidas, indexadas por jogo.
+                        val itensLocais = dao.obterBiblioteca().associateBy { it.idBiblioteca }
+                        val capasPorJogo = itensLocais.values
+                            .filter { it.capaUrl.isNotEmpty() }
+                            .associate { it.jogoFk to it.capaUrl }
+                            .toMutableMap()
+
                         val listaLocal = itensBibliotecaApi.map { item ->
-                            var urlCapaEncontrada = ""
-                            try {
-                                // Busca detalhes específicos do jogo para capturar a imagem (Thumbnail)
-                                val respostaDetalheJogo = RetrofitClient.instance.getJogoDetalhes(item.jogoFk).execute()
-                                if (respostaDetalheJogo.isSuccessful && respostaDetalheJogo.body() != null) {
-                                    urlCapaEncontrada = respostaDetalheJogo.body()!!.imagemThumb ?: ""
-                                }
-                            } catch (e: Exception) {
-                                e.printStackTrace()
-                            }
+                            // Busca a capa no servidor apenas para jogos ainda sem capa local,
+                            // uma unica vez por jogo, mesmo que haja varias copias dele.
+                            val urlCapa = capasPorJogo.getOrPut(item.jogoFk) { buscarCapa(item.jogoFk) }
 
                             LocalBiblioteca(
                                 idBiblioteca = item.idBiblioteca,
@@ -95,18 +98,32 @@ class SyncManager(private val context: Context) {
                                 preco = item.preco,
                                 classificacaoIndicativa = item.classificacaoIndicativa,
                                 dataAquisicao = item.dataAquisicao,
-                                ultimaSessao = "Sem Registros",
-                                capaUrl = urlCapaEncontrada
+                                ultimaSessao = itensLocais[item.idBiblioteca]?.ultimaSessao ?: "Sem Registros",
+                                capaUrl = urlCapa
                             )
                         }
 
-                        db.jogoDao().salvarBiblioteca(listaLocal)
+                        dao.substituirBiblioteca(listaLocal)
                         onPronto()
                     }.start()
                 } else onPronto()
             }
             override fun onFailure(call: Call<SincronizarBibliotecaResponse>, t: Throwable) { onPronto() }
         })
+    }
+
+    /**
+     * Busca no servidor a URL da capa de um jogo. Executa de forma sincrona; deve ser chamada
+     * fora da thread principal. Retorna uma string vazia se a capa nao puder ser obtida.
+     */
+    private fun buscarCapa(jogoId: Int): String {
+        return try {
+            val resposta = RetrofitClient.instance.getJogoDetalhes(jogoId).execute()
+            if (resposta.isSuccessful) resposta.body()?.imagemThumb ?: "" else ""
+        } catch (e: Exception) {
+            e.printStackTrace()
+            ""
+        }
     }
 
     /**

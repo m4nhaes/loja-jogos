@@ -27,6 +27,16 @@ interface JogoDao {
     @Query("UPDATE biblioteca SET ultimaSessao = :sessao WHERE idBiblioteca = :id")
     fun atualizarSessao(id: Int, sessao: String)
 
+    /**
+     * Substitui a biblioteca local pela recebida do servidor, em uma unica transacao.
+     * Itens que deixaram de existir no servidor (por exemplo, jogos devolvidos) sao removidos.
+     */
+    @Transaction
+    fun substituirBiblioteca(itens: List<LocalBiblioteca>) {
+        limparBiblioteca()
+        salvarBiblioteca(itens)
+    }
+
     // --- Operações de Histórico de Compras ---
 
     /** Recupera o histórico de compras ordenado pela data mais recente. */
