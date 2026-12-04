@@ -34,8 +34,6 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "loja_jogos_database"
                 )
-                // Habilitado para simplificar as operações de leitura durante o desenvolvimento.
-                .allowMainThreadQueries() 
                 .build()
                 INSTANCE = instance
                 instance

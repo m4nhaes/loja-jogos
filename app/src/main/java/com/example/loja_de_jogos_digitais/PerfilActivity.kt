@@ -6,8 +6,13 @@ import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.example.loja_de_jogos_digitais.api.RetrofitClient
 import com.example.loja_de_jogos_digitais.database.AppDatabase
+import com.example.loja_de_jogos_digitais.database.LocalPerfil
 import com.example.loja_de_jogos_digitais.database.SessionManager
 import okhttp3.ResponseBody
 import retrofit2.Call
@@ -43,20 +48,29 @@ class PerfilActivity : BaseNavigationActivity() {
         val usuarioId = sessionManager.obterUsuarioId()
 
         if (usuarioId != -1) {
-            val perfil = db.jogoDao().obterPerfil(usuarioId)
-
-            if (perfil != null) {
-                findViewById<TextView>(R.id.view_nivel_usr).text = perfil.nivel.toString()
-                findViewById<TextView>(R.id.view_nome_perfil).text = perfil.nome
-                findViewById<TextView>(R.id.view_email_perfil).text = perfil.email
-                findViewById<TextView>(R.id.view_telefone_perfil).text = perfil.telefone
-                findViewById<TextView>(R.id.view_localizacao_perfil).text = perfil.localizacao
-                findViewById<TextView>(R.id.view_cpf_perfil).text = perfil.cpf
-            } else {
-                Toast.makeText(this, "Perfil não encontrado localmente.", Toast.LENGTH_SHORT).show()
+            lifecycleScope.launch {
+                // Consulta o banco local fora da thread principal
+                val perfil = withContext(Dispatchers.IO) { db.jogoDao().obterPerfil(usuarioId) }
+                exibirPerfil(perfil)
             }
         } else {
             Toast.makeText(this, "Sessão inválida. Por favor, faça login.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /**
+     * Exibe na interface o perfil lido do banco local.
+     */
+    private fun exibirPerfil(perfil: LocalPerfil?) {
+        if (perfil != null) {
+            findViewById<TextView>(R.id.view_nivel_usr).text = perfil.nivel.toString()
+            findViewById<TextView>(R.id.view_nome_perfil).text = perfil.nome
+            findViewById<TextView>(R.id.view_email_perfil).text = perfil.email
+            findViewById<TextView>(R.id.view_telefone_perfil).text = perfil.telefone
+            findViewById<TextView>(R.id.view_localizacao_perfil).text = perfil.localizacao
+            findViewById<TextView>(R.id.view_cpf_perfil).text = perfil.cpf
+        } else {
+            Toast.makeText(this, "Perfil não encontrado localmente.", Toast.LENGTH_SHORT).show()
         }
     }
 

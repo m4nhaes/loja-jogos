@@ -9,6 +9,10 @@ import android.util.Log
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
@@ -137,9 +141,26 @@ class JogoActivity : BaseNavigationActivity() {
         val editNota = findViewById<EditText>(R.id.edit_nota_jogo)
         val btnEnviarAvaliacao = findViewById<Button>(R.id.btn_enviar_avaliacao)
 
-        val possuiOJogo = db.jogoDao().obterBiblioteca().any { it.jogoFk == jogoId }
-        val jaAvaliou = db.jogoDao().obterMinhasAvaliacoes().any { it.jogoFk == jogoId }
+        lifecycleScope.launch {
+            // Consulta o banco local fora da thread principal
+            val (possuiOJogo, jaAvaliou) = withContext(Dispatchers.IO) {
+                val dao = db.jogoDao()
+                Pair(
+                    dao.obterBiblioteca().any { it.jogoFk == jogoId },
+                    dao.obterMinhasAvaliacoes().any { it.jogoFk == jogoId }
+                )
+            }
+            aplicarPermissaoDeAvaliacao(possuiOJogo, jaAvaliou, editAvaliacao, editNota, btnEnviarAvaliacao)
+        }
+    }
 
+    private fun aplicarPermissaoDeAvaliacao(
+        possuiOJogo: Boolean,
+        jaAvaliou: Boolean,
+        editAvaliacao: EditText,
+        editNota: EditText,
+        btnEnviarAvaliacao: Button
+    ) {
         when {
             !possuiOJogo -> {
                 editAvaliacao.isEnabled = false
