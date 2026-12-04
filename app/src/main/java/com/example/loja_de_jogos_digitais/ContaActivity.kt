@@ -103,7 +103,8 @@ class ContaActivity : BaseNavigationActivity() {
      */
     private fun realizarLogout() {
         Thread {
-            database.jogoDao().limparBiblioteca()
+            // Remove todos os dados locais do usuario (perfil, biblioteca, compras e avaliacoes)
+            database.jogoDao().limparBancoCompleto()
             sessionManager.encerrarSessao()
 
             runOnUiThread {
