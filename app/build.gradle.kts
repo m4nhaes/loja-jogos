@@ -15,6 +15,15 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+
+        // Endereco da API. O padrao e o servidor local visto pelo emulador (10.0.2.2).
+        // Para outro endereco, defina apiBaseUrl em gradle.properties ou na linha de comando:
+        //   ./gradlew assembleDebug -PapiBaseUrl=https://api.exemplo.com/
+        val apiBaseUrl = (project.findProperty("apiBaseUrl") as String?) ?: "http://10.0.2.2:8000/"
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+    }
+    buildFeatures {
+        buildConfig = true
     }
     kotlinOptions {
         jvmTarget = "11"

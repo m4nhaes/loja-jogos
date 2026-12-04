@@ -1,5 +1,6 @@
 package com.example.loja_de_jogos_digitais.api
 
+import com.example.loja_de_jogos_digitais.BuildConfig
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
@@ -9,8 +10,8 @@ import retrofit2.converter.gson.GsonConverterFactory
  */
 object RetrofitClient {
     
-    // URL base da API. Em ambiente de desenvolvimento, utilize o IP da máquina local.
-    private const val BASE_URL = "http://192.168.0.9:8000/"
+    // URL base da API, definida em app/build.gradle.kts (propriedade apiBaseUrl).
+    private val BASE_URL: String = BuildConfig.API_BASE_URL
 
     /**
      * Instância lazy do serviço ApiService.
