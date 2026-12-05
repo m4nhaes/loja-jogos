@@ -21,6 +21,9 @@
 
 USE BC_Loja_Jogos_Mobile;
 
+-- Garante que os acentos sejam lidos como UTF-8 mesmo em clientes configurados com latin1 (padrão em muitas instalações no Windows)
+SET NAMES utf8mb4;
+
 -- ============================================================================
 -- 1. RESET DETERMINÍSTICO DE ESTADO (IDEMPOTÊNCIA)
 -- ============================================================================
