@@ -2,7 +2,7 @@
 
 API REST em FastAPI e MySQL que serve o aplicativo Android da loja de jogos: catálogo com busca e filtros, cadastro e login com JWT, compras, presentes, devoluções, avaliações, apelidos e endpoints de sincronização para o banco local (Room) do app.
 
-> **English summary.** REST API (FastAPI + MySQL) backing an Android game-store app: catalogue search with filters, JWT sign-up and login with BCrypt-hashed passwords, purchases, gifts, refunds within seven days, reviews and sync endpoints that feed the app's offline database. After the course submission, defects found by testing were fixed: a refund of a gift deleted the buyer's own copies, credit-card purchases from the app always failed because of an accented enum value, negative quantities were accepted, a missing import turned every 404 into a 500, and failed profile edits leaked database connections. A pytest suite of 33 integration tests runs against a real MySQL database. Academic group project for the Mobile Development course (Computer Science, Universidade Veiga de Almeida, 2026).
+> **English summary.** REST API (FastAPI + MySQL) backing an Android game-store app: catalogue search with filters, JWT sign-up and login with BCrypt-hashed passwords, purchases, gifts, refunds within seven days, reviews and sync endpoints that feed the app's offline database. After the course submission, defects found by testing were fixed: a refund of a gift deleted the buyer's own copies, credit-card purchases from the app always failed because of an accented enum value, negative quantities were accepted, a missing import turned every 404 into a 500, and failed profile edits leaked database connections. A pytest suite of 33 integration tests runs against a real MySQL database. Built by Andrey Lucas Castilho Manhães as part of a group project for the Mobile Development course (Computer Science, Universidade Veiga de Almeida, 2026).
 
 ## Endpoints
 
@@ -35,7 +35,7 @@ python rehash_senhas.py           # converte as senhas de exemplo para BCrypt
 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
-O emulador Android acessa o computador pelo endereço `10.0.2.2`, que é o padrão do aplicativo. Num celular físico, use o IP do computador na rede local.
+O emulador Android acessa o computador pelo endereço `10.0.2.2`, que é o padrão do aplicativo. Para um celular físico, veja o [README principal](../README.md).
 
 ## Testes
 
@@ -80,7 +80,7 @@ Cada correção está num commit próprio, com a explicação do defeito.
 
 ## Créditos
 
-Projeto acadêmico desenvolvido em grupo na disciplina de Desenvolvimento Mobile do curso de Ciência da Computação da Universidade Veiga de Almeida (2026). O aplicativo Android que consome esta API está em [cassiogabriel034/Loja_De_Jogos_Digitais](https://github.com/cassiogabriel034/Loja_De_Jogos_Digitais).
+API desenvolvida por Andrey Lucas Castilho Manhães para o projeto em grupo da disciplina de Desenvolvimento Mobile do curso de Ciência da Computação da Universidade Veiga de Almeida (2026). O aplicativo Android que a consome está na raiz deste repositório.
 
 ## Licença
 
