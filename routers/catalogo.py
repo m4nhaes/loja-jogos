@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 from typing import Optional
 from datetime import date
 from database import conectar_banco
@@ -95,7 +95,7 @@ def buscar_jogos(
     }
 
 @router.get("/recomendados", summary="Jogos para destaque")
-def jogos_recomendados(limite: int = 5):
+def jogos_recomendados(limite: int = Query(5, ge=1, le=50, description="Quantidade de jogos (1 a 50)")):
     """
     Seleciona jogos de forma aleatória para exibição no banner de destaques da Home.
     """
