@@ -1,6 +1,6 @@
 import os
 import jwt
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from passlib.context import CryptContext
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -16,6 +16,10 @@ load_dotenv()
 # Chave secreta carregada das variáveis de ambiente para assinatura do token
 SECRET_KEY = os.getenv("SECRET_KEY")
 ALGORITHM = "HS256"
+
+if not SECRET_KEY or len(SECRET_KEY) < 32:
+    # Sem chave, o PyJWT assinaria tokens com uma chave vazia ou falharia só no primeiro login.
+    raise RuntimeError("Defina SECRET_KEY no .env com pelo menos 32 caracteres (veja .env.example).")
 
 # Configuração do contexto de criptografia utilizando o algoritmo BCrypt
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -39,7 +43,7 @@ def criar_token_acesso(dados: dict) -> str:
     Configurado com validade de 30 dias para facilitar a experiência do usuário no mobile.
     """
     payload = dados.copy()
-    expiracao = datetime.utcnow() + timedelta(days=30)
+    expiracao = datetime.now(timezone.utc) + timedelta(days=30)
     payload.update({"exp": expiracao})
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
