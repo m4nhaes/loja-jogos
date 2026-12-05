@@ -296,11 +296,12 @@ INSERT INTO Devolucao (id, compra_fk, motivo, data_solicitacao, status) VALUES
 -- ============================================================================
 -- Popula a biblioteca dinamicamente a partir de compras válidas (ignorando estornos aprovados)
 
-INSERT INTO Biblioteca (jogador_fk, jogo_fk, data_aquisicao) 
+INSERT INTO Biblioteca (jogador_fk, jogo_fk, data_aquisicao, compra_fk) 
 SELECT  
     c.jogador_fk,  
     c.jogo_fk,  
-    c.data_compra
+    c.data_compra,
+    c.id
 FROM Compras c 
 LEFT JOIN Devolucao d ON c.id = d.compra_fk 
 WHERE d.id IS NULL OR d.status != 'APROVADO';

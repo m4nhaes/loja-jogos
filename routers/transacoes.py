@@ -62,11 +62,11 @@ def comprar(compra: CompraEntrada, dados_usuario: dict = Depends(validar_token))
 
         # Atribuição da posse do jogo na biblioteca do jogador
         sql_biblioteca = """
-            INSERT INTO Biblioteca (jogador_fk, jogo_fk, data_aquisicao)
-            VALUES (%s, %s, CURDATE())
+            INSERT INTO Biblioteca (jogador_fk, jogo_fk, data_aquisicao, compra_fk)
+            VALUES (%s, %s, CURDATE(), %s)
         """
         for _ in range(compra.quantia):
-            cursor_escrita.execute(sql_biblioteca, (id_jogador, compra.jogo_fk))
+            cursor_escrita.execute(sql_biblioteca, (id_jogador, compra.jogo_fk, id_compra))
 
         conexao.commit()
     except Exception:
@@ -138,10 +138,12 @@ def comprar_presente(dados: PresenteCompraEntrada, dados_usuario: dict = Depends
 
         id_compra = cursor_escrita.lastrowid
 
-        cursor_escrita.execute("""
-            INSERT INTO Biblioteca (jogador_fk, jogo_fk, data_aquisicao)
-            VALUES (%s, %s, CURDATE())
-        """, (amigo["id"], dados.jogo_fk))
+        # Cada cópia paga vai para a biblioteca do presenteado, ligada à compra de origem
+        for _ in range(dados.quantia):
+            cursor_escrita.execute("""
+                INSERT INTO Biblioteca (jogador_fk, jogo_fk, data_aquisicao, compra_fk)
+                VALUES (%s, %s, CURDATE(), %s)
+            """, (amigo["id"], dados.jogo_fk, id_compra))
 
         conexao.commit()
     except Exception:
@@ -255,6 +257,16 @@ def solicitar_devolucao(id_compra: int, dados: DevolucaoEntrada, dados_usuario: 
         conexao.close()
         raise HTTPException(status_code=403, detail="Compra não localizada ou acesso negado.")
 
+    cursor.execute("SELECT status FROM Devolucao WHERE compra_fk = %s", (id_compra,))
+    devolucao_existente = cursor.fetchone()
+    if devolucao_existente:
+        cursor.close()
+        conexao.close()
+        raise HTTPException(
+            status_code=400,
+            detail=f"Já existe uma solicitação de devolução para esta compra ({devolucao_existente['status']})."
+        )
+
     dias_passados = (date.today() - compra["data_compra"]).days
     aprovado = dias_passados <= 7
     status = "APROVADO" if aprovado else "RECUSADO"
@@ -267,8 +279,8 @@ def solicitar_devolucao(id_compra: int, dados: DevolucaoEntrada, dados_usuario: 
         """, (id_compra, dados.motivo, status))
 
         if aprovado:
-            cursor_escrita.execute("DELETE FROM Biblioteca WHERE jogador_fk = %s AND jogo_fk = %s",
-                                   (id_jogador, compra["jogo_fk"]))
+            # Remove só as cópias geradas por esta compra, estejam com o comprador ou com o presenteado
+            cursor_escrita.execute("DELETE FROM Biblioteca WHERE compra_fk = %s", (id_compra,))
         conexao.commit()
     except Exception:
         conexao.rollback()
@@ -328,9 +340,9 @@ def presentear_da_biblioteca(id_jogo: int, dados: PresenteCompraEntrada, dados_u
 
     cursor_escrita = conexao.cursor()
     try:
-        cursor_escrita.execute("DELETE FROM Biblioteca WHERE id = %s", (copias[0]["id"],))
-        cursor_escrita.execute("INSERT INTO Biblioteca (jogador_fk, jogo_fk, data_aquisicao) VALUES (%s, %s, CURDATE())",
-                               (amigo["id"], id_jogo))
+        # Transfere a cópia mantendo o vínculo com a compra de origem
+        cursor_escrita.execute("UPDATE Biblioteca SET jogador_fk = %s, data_aquisicao = CURDATE() WHERE id = %s",
+                               (amigo["id"], copias[0]["id"]))
         conexao.commit()
     except Exception:
         conexao.rollback()

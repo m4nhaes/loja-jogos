@@ -49,7 +49,8 @@ CREATE TABLE Biblioteca (
     id INTEGER PRIMARY KEY AUTO_INCREMENT,
     jogador_fk INTEGER,
     jogo_fk INTEGER,
-    data_aquisicao DATE
+    data_aquisicao DATE,
+    compra_fk INTEGER NULL -- compra que originou a cópia; usada para estornar só as cópias certas
 );
 
 ALTER TABLE Biblioteca ADD CONSTRAINT FK_Biblioteca_Jogador
@@ -73,6 +74,9 @@ ALTER TABLE Compras ADD CONSTRAINT FK_Compra_Jogador
 
 ALTER TABLE Compras ADD CONSTRAINT FK_Compra_Jogo 
     FOREIGN KEY (jogo_fk) REFERENCES Jogo(id);
+
+ALTER TABLE Biblioteca ADD CONSTRAINT FK_Biblioteca_Compra
+    FOREIGN KEY (compra_fk) REFERENCES Compras(id) ON DELETE SET NULL;
 
 CREATE TABLE Devolucao (
     id INTEGER PRIMARY KEY AUTO_INCREMENT,
