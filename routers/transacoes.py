@@ -12,6 +12,14 @@ sistema de presentes, avaliações e política de devoluções.
 
 router = APIRouter(prefix="/compras", tags=["Transações"])
 
+
+def validar_forma_pagamento(preco: float, pagamento: str) -> None:
+    """Jogo gratuito só pode ser adquirido como GRATIS, e jogo pago nunca como GRATIS."""
+    if preco == 0 and pagamento != "GRATIS":
+        raise HTTPException(status_code=400, detail="Jogo gratuito: use a forma de pagamento GRATIS.")
+    if preco > 0 and pagamento == "GRATIS":
+        raise HTTPException(status_code=400, detail="Este jogo é pago: escolha PIX, CREDITO, DEBITO ou BOLETO.")
+
 @router.post("", summary="Registrar compra de um jogo")
 def comprar(compra: CompraEntrada, dados_usuario: dict = Depends(validar_token)):
     """
@@ -31,6 +39,13 @@ def comprar(compra: CompraEntrada, dados_usuario: dict = Depends(validar_token))
         conexao.close()
         raise HTTPException(status_code=404, detail="Jogo não encontrado.")
 
+    try:
+        validar_forma_pagamento(float(jogo["preco"]), compra.pagamento)
+    except HTTPException:
+        cursor.close()
+        conexao.close()
+        raise
+
     valor_total = float(jogo["preco"]) * compra.quantia
     cursor_escrita = conexao.cursor()
 
@@ -41,7 +56,7 @@ def comprar(compra: CompraEntrada, dados_usuario: dict = Depends(validar_token))
             VALUES (%s, %s, CURDATE(), %s, %s, %s)
         """
         cursor_escrita.execute(sql_compra, (
-            id_jogador, compra.jogo_fk, valor_total, compra.quantia, compra.pagamento.upper()
+            id_jogador, compra.jogo_fk, valor_total, compra.quantia, compra.pagamento
         ))
         id_compra = cursor_escrita.lastrowid
 
@@ -54,9 +69,9 @@ def comprar(compra: CompraEntrada, dados_usuario: dict = Depends(validar_token))
             cursor_escrita.execute(sql_biblioteca, (id_jogador, compra.jogo_fk))
 
         conexao.commit()
-    except Exception as e:
+    except Exception:
         conexao.rollback()
-        raise HTTPException(status_code=500, detail=f"Erro ao processar transação: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erro ao processar a transação.")
     finally:
         cursor.close()
         cursor_escrita.close()
@@ -66,7 +81,7 @@ def comprar(compra: CompraEntrada, dados_usuario: dict = Depends(validar_token))
         "mensagem": "Compra finalizada. O jogo já está disponível na sua biblioteca.",
         "id_compra": id_compra,
         "valor_pago": valor_total,
-        "forma_pagamento": compra.pagamento.upper()
+        "forma_pagamento": compra.pagamento
     }
 
 @router.post("/presente", summary="Comprar jogo como presente")
@@ -105,6 +120,13 @@ def comprar_presente(dados: PresenteCompraEntrada, dados_usuario: dict = Depends
         conexao.close()
         raise HTTPException(status_code=400, detail="Operação inválida para compra própria.")
 
+    try:
+        validar_forma_pagamento(float(jogo["preco"]), dados.pagamento)
+    except HTTPException:
+        cursor.close()
+        conexao.close()
+        raise
+
     valor_total = float(jogo["preco"]) * dados.quantia
     cursor_escrita = conexao.cursor()
 
@@ -112,7 +134,7 @@ def comprar_presente(dados: PresenteCompraEntrada, dados_usuario: dict = Depends
         cursor_escrita.execute("""
             INSERT INTO Compras (jogador_fk, jogo_fk, data_compra, valor_total, quantia, pagamento)
             VALUES (%s, %s, CURDATE(), %s, %s, %s)
-        """, (id_comprador, dados.jogo_fk, valor_total, dados.quantia, dados.pagamento.upper()))
+        """, (id_comprador, dados.jogo_fk, valor_total, dados.quantia, dados.pagamento))
 
         id_compra = cursor_escrita.lastrowid
 
@@ -150,9 +172,6 @@ def avaliar(avaliacao: AvaliacaoEntrada, dados_usuario: dict = Depends(validar_t
     Exige que o usuário possua o jogo em sua biblioteca.
     """
     id_jogador = dados_usuario["id_usuario"]
-    if not (0 <= avaliacao.nota <= 5):
-        raise HTTPException(status_code=400, detail="Nota deve estar entre 0 e 5.")
-
     conexao = conectar_banco()
     cursor = conexao.cursor(dictionary=True, buffered=True)
 

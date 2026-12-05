@@ -1,5 +1,6 @@
-from pydantic import BaseModel
-from typing import Optional, List, Union
+import unicodedata
+from pydantic import BaseModel, Field, field_validator
+from typing import Optional, List, Union, Literal
 
 """
 Modelos de dados (Pydantic) para validação e serialização das requisições e respostas da API.
@@ -70,37 +71,50 @@ class JogoDetalhe(BaseModel):
 
 # --- Transações e Compras ---
 
+FormaPagamento = Literal["GRATIS", "PIX", "CREDITO", "DEBITO", "BOLETO"]
+QUANTIA_MAXIMA = 10
+
+def normalizar_pagamento(valor):
+    """Aceita maiúsculas/minúsculas e acentos (o app envia 'CRÉDITO' e 'GRÁTIS')."""
+    if isinstance(valor, str):
+        sem_acento = unicodedata.normalize("NFKD", valor).encode("ascii", "ignore").decode()
+        return sem_acento.strip().upper()
+    return valor
+
 class CompraEntrada(BaseModel):
     """Dados para registrar a compra de um jogo."""
     jogo_fk: int
-    pagamento: str = "PIX"  # Opções: 'GRATIS','PIX','CREDITO','DEBITO','BOLETO'
-    quantia: int = 1
+    pagamento: FormaPagamento = "PIX"
+    quantia: int = Field(1, ge=1, le=QUANTIA_MAXIMA)
+
+    _normalizar = field_validator("pagamento", mode="before")(normalizar_pagamento)
 
 class PresenteCompraEntrada(BaseModel):
     """Dados para compra de jogo como presente para outro usuário."""
     jogo_fk: int
     # id_jogador_amigo agora aceita tanto o ID (int) quanto o Nome do usuário (str)
     id_jogador_amigo: Union[int, str]
-    pagamento: str = "GRATIS"
-    quantia: int = 1
+    pagamento: FormaPagamento = "GRATIS"
+    quantia: int = Field(1, ge=1, le=QUANTIA_MAXIMA)
+
+    _normalizar = field_validator("pagamento", mode="before")(normalizar_pagamento)
 
 class DevolucaoEntrada(BaseModel):
     """Dados para solicitação de reembolso/devolução."""
-    motivo: str
+    motivo: str = Field(max_length=255)
 
 # --- Feedback e Avaliações ---
 
 class AvaliacaoEntrada(BaseModel):
-    """Dados para submissão de uma nova avaliação."""
+    """Dados para submissão de uma nova avaliação (nota inteira de 0 a 5, como na coluna do banco)."""
     jogo_fk: int
-    nota: float
-    comentario: Optional[str] = None
+    nota: int = Field(ge=0, le=5)
+    comentario: Optional[str] = Field(None, max_length=500)
 
 class AvaliacaoEdicao(BaseModel):
     """Dados para atualização de uma avaliação existente."""
-    nota: float
-    comentario: Optional[str] = None
-
+    nota: int = Field(ge=0, le=5)
+    comentario: Optional[str] = Field(None, max_length=500)
 # --- Perfil e Configurações da Conta ---
 
 class ContaEdicao(BaseModel):
