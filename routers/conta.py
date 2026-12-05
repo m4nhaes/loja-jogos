@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+from mysql.connector import IntegrityError
 from database import conectar_banco
 from security import validar_token, verificar_senha, gerar_senha_criptografada
 from models import ContaEdicao, ApelidoEntrada, ApelidoEdicao
@@ -19,57 +20,57 @@ def editar_conta(dados: ContaEdicao, dados_usuario: dict = Depends(validar_token
     """
     id_jogador = dados_usuario["id_usuario"]
     conexao = conectar_banco()
-    cursor = conexao.cursor(dictionary=True)
+    try:
+        cursor = conexao.cursor(dictionary=True)
 
-    # Recupera a senha atual para validação em caso de troca de senha
-    cursor.execute("SELECT senha FROM Jogador WHERE id = %s", (id_jogador,))
-    jogador_atual = cursor.fetchone()
+        # Recupera a senha atual para validação em caso de troca de senha
+        cursor.execute("SELECT senha FROM Jogador WHERE id = %s", (id_jogador,))
+        jogador_atual = cursor.fetchone()
 
-    if not jogador_atual:
-        cursor.close()
+        if not jogador_atual:
+            raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+
+        campos_para_atualizar = []
+        valores = []
+
+        # Verificação dinâmica dos campos fornecidos
+        if dados.nome and dados.nome.strip():
+            campos_para_atualizar.append("nome = %s")
+            valores.append(dados.nome.strip())
+
+        if dados.telefone and dados.telefone.strip():
+            campos_para_atualizar.append("telefone = %s")
+            valores.append(dados.telefone.strip())
+
+        if dados.localizacao and dados.localizacao.strip():
+            campos_para_atualizar.append("localizacao = %s")
+            valores.append(dados.localizacao.strip())
+
+        # Lógica de segurança para troca de senha
+        if dados.senha_nova and dados.senha_nova.strip():
+            if not dados.senha_atual:
+                raise HTTPException(status_code=400, detail="A senha atual é obrigatória para definir uma nova senha.")
+
+            if not verificar_senha(dados.senha_atual, jogador_atual["senha"]):
+                raise HTTPException(status_code=401, detail="A senha atual informada está incorreta.")
+
+            campos_para_atualizar.append("senha = %s")
+            valores.append(gerar_senha_criptografada(dados.senha_nova))
+
+        if not campos_para_atualizar:
+            raise HTTPException(status_code=400, detail="Nenhuma informação válida para atualização foi fornecida.")
+
+        valores.append(id_jogador)
+        sql = f"UPDATE Jogador SET {', '.join(campos_para_atualizar)} WHERE id = %s"
+
+        cursor_escrita = conexao.cursor()
+        try:
+            cursor_escrita.execute(sql, tuple(valores))
+        except IntegrityError:
+            raise HTTPException(status_code=400, detail="Nome ou telefone já utilizado por outro jogador.")
+        conexao.commit()
+    finally:
         conexao.close()
-        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
-
-    campos_para_atualizar = []
-    valores = []
-
-    # Verificação dinâmica dos campos fornecidos
-    if dados.nome and dados.nome.strip():
-        campos_para_atualizar.append("nome = %s")
-        valores.append(dados.nome.strip())
-
-    if dados.telefone and dados.telefone.strip():
-        campos_para_atualizar.append("telefone = %s")
-        valores.append(dados.telefone.strip())
-
-    if dados.localizacao and dados.localizacao.strip():
-        campos_para_atualizar.append("localizacao = %s")
-        valores.append(dados.localizacao.strip())
-
-    # Lógica de segurança para troca de senha
-    if dados.senha_nova and dados.senha_nova.strip():
-        if not dados.senha_atual:
-            raise HTTPException(status_code=400, detail="A senha atual é obrigatória para definir uma nova senha.")
-
-        if not verificar_senha(dados.senha_atual, jogador_atual["senha"]):
-            raise HTTPException(status_code=401, detail="A senha atual informada está incorreta.")
-
-        campos_para_atualizar.append("senha = %s")
-        valores.append(gerar_senha_criptografada(dados.senha_nova))
-
-    if not campos_para_atualizar:
-        raise HTTPException(status_code=400, detail="Nenhuma informação válida para atualização foi fornecida.")
-
-    valores.append(id_jogador)
-    sql = f"UPDATE Jogador SET {', '.join(campos_para_atualizar)} WHERE id = %s"
-
-    cursor_escrita = conexao.cursor()
-    cursor_escrita.execute(sql, tuple(valores))
-    conexao.commit()
-
-    cursor.close()
-    cursor_escrita.close()
-    conexao.close()
 
     return {"mensagem": "Perfil atualizado com sucesso."}
 

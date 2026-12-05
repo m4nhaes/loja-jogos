@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException
+from mysql.connector import IntegrityError
 from database import conectar_banco
 from security import gerar_senha_criptografada, verificar_senha, criar_token_acesso
 from models import JogadorCadastro, JogadorLogin
@@ -35,11 +36,11 @@ def cadastrar(jogador: JogadorCadastro):
         ))
         conexao.commit()
         novo_id = cursor.lastrowid
-    except Exception:
-        # Erro comum: violação de unicidade (E-mail ou CPF duplicados)
+    except IntegrityError:
+        # Violação de unicidade: nome, e-mail, telefone ou CPF já existentes
         raise HTTPException(
             status_code=400,
-            detail="E-mail ou CPF já cadastrado no sistema."
+            detail="Nome, e-mail, telefone ou CPF já cadastrado no sistema."
         )
     finally:
         cursor.close()
