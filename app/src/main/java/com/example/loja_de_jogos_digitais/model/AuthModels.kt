@@ -136,7 +136,7 @@ data class AvaliacaoDto(
     @SerializedName("data_avaliacao") val dataAvaliacao: String
 )
 
-data class AvaliacaoRequest(val jogo_fk: Int, val nota: Double, val comentario: String)
+data class AvaliacaoRequest(val jogo_fk: Int, val nota: Int, val comentario: String)
 data class AvaliacaoResponse(val mensagem: String)
 
 // Modelo para testes ou uso local simples

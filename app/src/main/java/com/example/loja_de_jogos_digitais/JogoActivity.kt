@@ -194,10 +194,10 @@ class JogoActivity : BaseNavigationActivity() {
         btnEnviar.setOnClickListener {
             val comentario = editAvaliacao.text.toString().trim()
             val notaString = editNota.text.toString().trim()
-            val nota = notaString.toDoubleOrNull()
+            val nota = notaString.toIntOrNull()
 
-            if (comentario.isEmpty() || nota == null || nota !in 0.0..5.0) {
-                Toast.makeText(this, "Informe uma nota entre 0 e 5 e um comentário.", Toast.LENGTH_SHORT).show()
+            if (comentario.isEmpty() || nota == null || nota !in 0..5) {
+                Toast.makeText(this, "Informe uma nota inteira entre 0 e 5 e um comentário.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 

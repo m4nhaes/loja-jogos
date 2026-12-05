@@ -452,7 +452,7 @@
                     android:background="@drawable/caixa_de_texto"
                     android:gravity="center"
                     android:hint="Nota"
-                    android:inputType="numberDecimal"
+                    android:inputType="number"
                     android:textColor="#FFFFFF"
                     android:textColorHint="#888888"
                     app:layout_constraintStart_toStartOf="parent"
